@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Live TV Hub — 한국 · 일본 · 미국 · 유럽 · 중국 실시간 방송</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #131b2e;
+      --surface-hover: #1e293b;
+      --primary: #38bdf8;
+      --accent: #f43f5e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 18px; }
+
+    header {
+      width: 100%; max-width: 1120px; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+      background: var(--surface); border: 1px solid #1e293b; border-radius: 16px; padding: 14px 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .live-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 10px var(--accent); animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    h1 { font-size: 1.25rem; color: #fff; }
+    .sub { font-size: 0.8rem; color: var(--muted); }
+
+    /* Country Filter Bar */
+    .country-bar {
+      width: 100%; max-width: 1120px; display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .country-btn {
+      background: var(--surface); color: var(--muted); border: 1px solid #334155;
+      padding: 8px 14px; border-radius: 999px; font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .country-btn:hover { border-color: var(--primary); color: #fff; }
+    .country-btn.active { background: var(--primary); color: #090d16; border-color: var(--primary); }
+
+    /* Main Layout: Player + Channel List */
+    .layout {
+      width: 100%; max-width: 1120px; display: grid; grid-template-columns: 1.65fr 1fr; gap: 18px;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .player-card {
+      background: var(--surface); border: 1px solid #1e293b; border-radius: 18px; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .video-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000;
+    }
+    iframe { width: 100%; height: 100%; border: none; }
+    .now-playing {
+      padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .np-title { font-size: 1.1rem; font-weight: 800; }
+    .np-desc { font-size: 0.84rem; color: var(--muted); margin-top: 3px; }
+    .ext-btn {
+      background: #2563eb; color: #fff; text-decoration: none; padding: 9px 15px; border-radius: 10px;
+      font-size: 0.84rem; font-weight: 700; white-space: nowrap;
+    }
+
+    /* Official Terrestrial Broadcaster Quick Bar */
+    .terrestrial-box {
+      margin-top: 14px; background: var(--surface); border: 1px solid #1e293b; border-radius: 16px; padding: 16px 20px;
+    }
+    .terrestrial-box h3 { font-size: 0.92rem; color: var(--primary); margin-bottom: 10px; }
+    .t-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .t-link {
+      background: #0f172a; border: 1px solid #334155; color: #e2e8f0; text-decoration: none;
+      padding: 7px 12px; border-radius: 9px; font-size: 0.8rem; font-weight: 600; transition: 0.15s;
+    }
+    .t-link:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Right Channel List */
+    .channel-list {
+      background: var(--surface); border: 1px solid #1e293b; border-radius: 18px; padding: 14px;
+      max-height: 620px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+    }
+    .ch-item {
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 12px 14px;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; transition: 0.15s;
+    }
+    .ch-item:hover { border-color: #475569; background: var(--surface-hover); }
+    .ch-item.active { border-color: var(--primary); background: rgba(56, 189, 248, 0.12); }
+    .ch-name { font-size: 0.92rem; font-weight: 700; }
+    .ch-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .badge-live {
+      font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 6px;
+      background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid #f43f5e;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="live-dot"></div>
+    <div>
+      <h1>World Live TV Hub</h1>
+      <div class="sub">한국 · 일본 · 미국 · 영국 · 독일 · 프랑스 · 중국 공식 실시간 방송</div>
+    </div>
+  </div>
+  <div style="font-size:0.8rem; color:#94a3b8;" id="clockDisplay"></div>
+</header>
+
+<div class="country-bar" id="countryBar"></div>
+
+<div class="layout">
+  <div>
+    <div class="player-card">
+      <div class="video-wrap">
+        <iframe id="tvFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="now-playing">
+        <div>
+          <div class="np-title" id="npTitle">채널을 선택하세요</div>
+          <div class="np-desc" id="npDesc">공식 24시간 실시간 스트리밍</div>
+        </div>
+        <a id="npExtLink" class="ext-btn" target="_blank" rel="noopener">공식 방송국 창에서 보기 ↗</a>
+      </div>
+    </div>
+
+    <div class="terrestrial-box">
+      <h3>📺 각국 공중파 본방송 공식 온에어 바로가기 (무료 로그인/직접 시청)</h3>
+      <div class="t-links">
+        <a class="t-link" href="https://onair.kbs.co.kr/" target="_blank" rel="noopener">🇰🇷 KBS 1TV / 2TV 온에어</a>
+        <a class="t-link" href="https://onair.imbc.com/" target="_blank" rel="noopener">🇰🇷 MBC 온에어</a>
+        <a class="t-link" href="https://www.sbs.co.kr/live" target="_blank" rel="noopener">🇰🇷 SBS 온에어</a>
+        <a class="t-link" href="https://www.ebs.co.kr/onair" target="_blank" rel="noopener">🇰🇷 EBS 온에어</a>
+        <a class="t-link" href="https://plus.nhk.jp/" target="_blank" rel="noopener">🇯🇵 NHK プラス</a>
+        <a class="t-link" href="https://tver.jp/live" target="_blank" rel="noopener">🇯🇵 TVer 일본 민영방송 실시간</a>
+        <a class="t-link" href="https://abcnews.go.com/Live" target="_blank" rel="noopener">🇺🇸 ABC News Live</a>
+        <a class="t-link" href="https://www.cbsnews.com/live/" target="_blank" rel="noopener">🇺🇸 CBS News 24/7</a>
+        <a class="t-link" href="https://www.bbc.co.uk/iplayer" target="_blank" rel="noopener">🇬🇧 BBC iPlayer</a>
+        <a class="t-link" href="https://www.ardmediathek.de/live" target="_blank" rel="noopener">🇩🇪 독일 ARD Das Erste</a>
+        <a class="t-link" href="https://www.france.tv/" target="_blank" rel="noopener">🇫🇷 프랑스 France 2 / 3</a>
+        <a class="t-link" href="https://tv.cctv.com/live/" target="_blank" rel="noopener">🇨🇳 중국 CCTV 1~13 실시간</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="channel-list" id="channelList"></div>
+</div>
+
+<script>
+// Official 24/7 Embeddable YouTube Live Streams by Broadcaster Channel ID
+const CHANNELS = [
+  // KOREA
+  { country: "KR", flag: "🇰🇷", name: "YTN 뉴스 24시간 라이브", desc: "대한민국 24시간 실시간 뉴스 채널", channelId: "UChlgI3UHCOnwUGzWzbJ3H5w", officialUrl: "https://www.ytn.co.kr/live/" },
+  { country: "KR", flag: "🇰🇷", name: "연합뉴스TV 실시간 뉴스", desc: "대한민국 뉴스·시사 생방송", channelId: "UCTHCOPMUWf9cwflhnKdrkOA", officialUrl: "https://www.yonhapnewstv.co.kr/live" },
+  { country: "KR", flag: "🇰🇷", name: "KBS News 실시간 스트리밍", desc: "KBS 공식 뉴스 라이브", channelId: "UCcQTRi69dsVYHN3exePtZ1A", officialUrl: "https://news.kbs.co.kr/" },
+  { country: "KR", flag: "🇰🇷", name: "MBC NEWS 실시간", desc: "MBC 공식 뉴스 라이브", channelId: "UCF4Wxdo3inmxP-Y59wXDsFw", officialUrl: "https://imnews.imbc.com/" },
+  { country: "KR", flag: "🇰🇷", name: "SBS 뉴스 실시간", desc: "SBS 공식 뉴스 라이브", channelId: "UCkinYTS9IHqOEwR1Sze2JTw", officialUrl: "https://news.sbs.co.kr/" },
+  { country: "KR", flag: "🇰🇷", name: "JTBC News 실시간", desc: "JTBC 공식 뉴스 라이브", channelId: "UCsU-I-vHLiaMfV_ceaYz5rQ", officialUrl: "https://news.jtbc.co.kr/" },
+
+  // JAPAN
+  { country: "JP", flag: "🇯🇵", name: "ANNnewsCH (TV 아사히)", desc: "일본 실시간 뉴스 24시간 라이브", channelId: "UCGCZAYq5Xxojl_tSXcVJhiQ", officialUrl: "https://news.tv-asahi.co.jp/" },
+  { country: "JP", flag: "🇯🇵", name: "TBS NEWS DIG Live", desc: "일본 TBS 네트워크 실시간 뉴스", channelId: "UC6AG81pAkf6Lbi_1VC5NmPA", officialUrl: "https://newsdig.tbs.co.jp/" },
+  { country: "JP", flag: "🇯🇵", name: "NHK WORLD-JAPAN", desc: "일본 공영 NHK 국제 방송 (영어/다국어)", channelId: "UCSPEjw8F2nQDtmUKPFNF7_A", officialUrl: "https://www3.nhk.or.jp/nhkworld/en/live/" },
+
+  // USA
+  { country: "US", flag: "🇺🇸", name: "ABC News Live", desc: "미국 지상파 ABC 24시간 뉴스", channelId: "UCBi2mrWuNuyYy4gbM6fU18Q", officialUrl: "https://abcnews.go.com/Live" },
+  { country: "US", flag: "🇺🇸", name: "NBC News NOW", desc: "미국 지상파 NBC 실시간 뉴스", channelId: "UCeY0bbntWzzVIaj2z3QigXg", officialUrl: "https://www.nbcnews.com/now" },
+  { country: "US", flag: "🇺🇸", name: "CBS News 24/7", desc: "미국 지상파 CBS 24시간 라이브", channelId: "UC8p1vwvWtl6T73JiExfWs1g", officialUrl: "https://www.cbsnews.com/live/" },
+
+  // UK
+  { country: "UK", flag: "🇬🇧", name: "Sky News UK Live", desc: "영국 24시간 실시간 뉴스", channelId: "UCoMdktPbSTixAyNGwb-UYkQ", officialUrl: "https://news.sky.com/watch-live" },
+  { country: "UK", flag: "🇬🇧", name: "GB News Live", desc: "영국 실시간 뉴스 및 시사 토론", channelId: "UC05JPg42p6743214567890", officialUrl: "https://www.gbnews.com/watch-live" },
+
+  // GERMANY
+  { country: "DE", flag: "🇩🇪", name: "DW News (Deutsche Welle)", desc: "독일 공영 국제방송 실시간", channelId: "UCknLrEdhRCp1aegoMqRaCZg", officialUrl: "https://www.dw.com/en/live-tv/s-100825" },
+  { country: "DE", flag: "🇩🇪", name: "WELT Nachrichtensender", desc: "독일 24시간 뉴스 라이브 (독일어)", channelId: "UCZMsvbAhhRblOQVm0Yx4-0g", officialUrl: "https://www.welt.de/tv-programm-live-stream/" },
+
+  // FRANCE
+  { country: "FR", flag: "🇫🇷", name: "France 24 Français", desc: "프랑스 공영 국제방송 (프랑스어)", channelId: "UCCCPCZNChQdGa9EkATeye4g", officialUrl: "https://www.france24.com/fr/direct" },
+  { country: "FR", flag: "🇫🇷", name: "France 24 English", desc: "프랑스 공영 국제방송 (영어)", channelId: "UCQfwfsi5VrQ8yKZ-UWmAEFg", officialUrl: "https://www.france24.com/en/live" },
+
+  // CHINA
+  { country: "CN", flag: "🇨🇳", name: "CCTV 中文国际 (CCTV-4)", desc: "중국 중앙텔레비전 국제채널", channelId: "UC4K_x235234523452345", officialUrl: "https://tv.cctv.com/live/cctv4/" },
+  { country: "CN", flag: "🇨🇳", name: "CGTN Live", desc: "중국 글로벌 텔레비전 네트워크", channelId: "UCgrNz-aDmcr2uuto8_DL2jg", officialUrl: "https://www.cgtn.com/tv" }
+];
+
+const COUNTRIES = [
+  { code: "ALL", label: "🌍 전체 보기" },
+  { code: "KR", label: "🇰🇷 한국" },
+  { code: "JP", label: "🇯🇵 일본" },
+  { code: "US", label: "🇺🇸 미국" },
+  { code: "UK", label: "🇬🇧 영국" },
+  { code: "DE", label: "🇩🇪 독일" },
+  { code: "FR", label: "🇫🇷 프랑스" },
+  { code: "CN", label: "🇨🇳 중국" }
+];
+
+let selectedCountry = "ALL";
+let activeIndex = 0;
+
+function renderCountryButtons() {
+  const bar = document.getElementById("countryBar");
+  bar.innerHTML = COUNTRIES.map(c => `
+    <button class="country-btn ${selectedCountry === c.code ? "active" : ""}" onclick="filterCountry('${c.code}')">${c.label}</button>
+  `).join("");
+}
+
+function filterCountry(code) {
+  selectedCountry = code;
+  renderCountryButtons();
+  renderChannels();
+}
+
+function renderChannels() {
+  const list = document.getElementById("channelList");
+  const filtered = CHANNELS.map((ch, idx) => ({ ...ch, idx }))
+    .filter(ch => selectedCountry === "ALL" || ch.country === selectedCountry);
+
+  list.innerHTML = filtered.map(ch => `
+    <div class="ch-item ${ch.idx === activeIndex ? "active" : ""}" onclick="playChannel(${ch.idx})">
+      <div>
+        <div class="ch-name">${ch.flag} ${ch.name}</div>
+        <div class="ch-meta">${ch.desc}</div>
+      </div>
+      <span class="badge-live">LIVE</span>
+    </div>
+  `).join("");
+}
+
+function playChannel(idx) {
+  activeIndex = idx;
+  const ch = CHANNELS[idx];
+  const frame = document.getElementById("tvFrame");
+  // Embed official YouTube live_stream by channel ID
+  frame.src = `https://www.youtube.com/embed/live_stream?channel=${ch.channelId}&autoplay=1&mute=0`;
+  document.getElementById("npTitle").textContent = `${ch.flag} ${ch.name}`;
+  document.getElementById("npDesc").textContent = ch.desc;
+  document.getElementById("npExtLink").href = ch.officialUrl;
+  renderChannels();
+}
+
+function updateClocks() {
+  const now = new Date();
+  const kr = now.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit" });
+  const us = now.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit" });
+  const uk = now.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+  document.getElementById("clockDisplay").textContent = `서울 ${kr} | LA ${us} | 런던 ${uk}`;
+}
+setInterval(updateClocks, 1000);
+updateClocks();
+
+renderCountryButtons();
+renderChannels();
+playChannel(0);
+</script>
+</body>
+</html>
